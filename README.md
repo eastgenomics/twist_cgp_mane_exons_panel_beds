@@ -60,8 +60,10 @@ $ head -3 GCF_000001405.40_GRCh38.p14_genomic_2024_08.twist_cgp_mane.symbols.exo
 3. List the MANE v1.4 Select and Plus Clinical transcripts of those HGNC IDs.
 4. Build the TERC and MALAT1 rows from their RS_2024_08 GFF exons (start − 1 − 5, end + 5).
 5. Keep the exons TSV rows for the step 3 transcripts, add the MANE tag, and append the TERC and MALAT1 rows.
-6. Sort.
-7. Cut the released files: columns 1, 2, 3, 5 (panel BED) and 1–6 (symbols BED).
+6. Sort the two 7-column BEDs by chromosome, start, end. The released files are cut from these sorted
+   files in step 7, so they keep this row order.
+7. Cut the sorted 7-column BEDs down to the released files: columns 1, 2, 3, 5 for the 4-column panel BED,
+   and 1–6 for the 6-column symbols BED.
 8. Check the SHA-256 of all four outputs against the released files.
 
 SHA-256 is a fingerprint of a file's contents: any change to the file, however small, gives a different
