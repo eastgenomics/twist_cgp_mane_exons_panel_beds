@@ -37,7 +37,8 @@
 #              The 2 NR_ transcripts have no CDS, so they are absent from the
 #              exons TSV; their single exon (+/- 5 bp) is taken from the
 #              RS_2024_08 GFF instead (2 rows). Total 8,484 rows.
-# Coordinates: GRCh38, 0-based BED start, chromosomes without "chr" (1-22, X).
+# Coordinates: GRCh38, 0-based BED start, chromosomes without "chr"; sorted
+#              1-22, X, Y (no panel gene is on Y, so rows are on 1-22 and X).
 #
 # Known caveat (MUC16 NM_001401501.2, RYBP NM_012234.7): MANE v1.4 places
 # these two transcripts on GRCh38 fix patches (chr19_MU273384v1_fix,
@@ -120,6 +121,7 @@ expect() {  # expect <description> <expected> <actual>
 # -----------------------------------------------------------------------------
 REF=project-Fkb6Gkj433GVVvj73J7x8KbV       # 001_Reference
 PANELS=project-JG3GG884YjyzxQFFf00YB8by    # 004_261125_GCF_000001405.40_GRCh38.p14_genomic_2024_08_atlas_panel_beds
+                                           # (the HGNC file and Twist spreadsheet are not in 001_Reference)
 RS2408=project-JG3F1J04J0j73kfZP6B9GpGZ    # 004_261125_GCF_000001405.40_GRCh38-RS_2024_08 (MANE v1.4 is not in 001_Reference)
 
 base=GCF_000001405.40_GRCh38.p14_genomic_2024_08
@@ -144,10 +146,14 @@ while IFS=$'\t' read -r name id sha; do
     echo "$sha  $name" | sha256sum -c - || { echo "FAILED: $name checksum" >&2; exit 1; }
 done <<< "$inputs"
 
+# Both exons TSVs must have exactly 6 columns: steps 5 and 7 select columns by number.
+expect "columns in the exons TSV"         6 "$(awk -F'\t' '{print NF}' $tsv | sort -u)"
+expect "columns in the symbols exons TSV" 6 "$(awk -F'\t' '{print NF}' $sym_tsv | sort -u)"
+
 # -----------------------------------------------------------------------------
 # Step 1. Twist CGP gene symbols: sheet "Genes", column A, header skipped.
 # -----------------------------------------------------------------------------
-"$PYTHON" -c "
+"$PYTHON" -I -c "
 import openpyxl
 ws = openpyxl.load_workbook('$xlsx', read_only=True)['Genes']
 for r in ws.iter_rows(min_row=2, max_col=1, values_only=True):
@@ -159,8 +165,9 @@ expect "Twist gene symbols" 562 "$(wc -l < twist_cgp_genes.txt)"
 # -----------------------------------------------------------------------------
 # Step 2. Map each symbol to a current HGNC ID.
 #
-# HGNC complete set columns used: 1 = HGNC ID, 2 = approved symbol,
-# 6 = status, 10 = previous symbols ("A|B|C", sometimes quoted).
+# HGNC complete set columns used (header names in brackets): 1 = HGNC ID (hgnc_id),
+# 2 = approved symbol (symbol), 6 = status (status),
+# 10 = previous symbols (prev_symbol; "A|B|C", sometimes quoted).
 # Only "Approved" genes are considered.
 # A symbol that is a current approved symbol is mapped to that gene, even if
 # it is also another gene's previous symbol (e.g. TCF3, TRAF2). Otherwise it
@@ -199,8 +206,8 @@ expect "MANE Plus Clinical transcripts" 16  "$(awk -F'\t' '$3=="MANE_Plus_Clinic
 
 # Transcripts with no row in the exons TSV. Only the two non-coding NR_
 # transcripts are expected, because the TSV holds coding segments only.
-missing=$(comm -23 <(cut -f2 twist_cgp_mane_transcripts.tsv | sort -u) <(cut -f5 $tsv | sort -u) | tr '\n' ' ')
-expect "transcripts missing from the exons TSV" "NR_001566.3 NR_002819.5 " "$missing"
+missing=$(comm -23 <(cut -f2 twist_cgp_mane_transcripts.tsv | sort -u) <(cut -f5 $tsv | sort -u) | paste -sd ' ')
+expect "transcripts missing from the exons TSV" "NR_001566.3 NR_002819.5" "$missing"
 
 # -----------------------------------------------------------------------------
 # Step 4. TERC NR_001566.3 and MALAT1 NR_002819.5 exons from the RS_2024_08
