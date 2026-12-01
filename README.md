@@ -38,7 +38,8 @@ the step files `twist_cgp_genes.txt`, `twist_cgp_hgnc.tsv`, `twist_cgp_mane_tran
 
 ## File preview
 
-First three lines of each released file (tab-separated, no header):
+First three lines of each released file (tab-separated, no header). The Steps section shows the files made
+at each step.
 
 ```
 $ head -3 GCF_000001405.40_GRCh38.p14_genomic_2024_08.twist_cgp_mane.exons_5bp_v1.0.0.bed
@@ -56,12 +57,47 @@ $ head -3 GCF_000001405.40_GRCh38.p14_genomic_2024_08.twist_cgp_mane.symbols.exo
 
 0. Download the six inputs by DNAnexus ID and check their SHA-256.
 1. Read the gene symbols from the Twist spreadsheet.
+   ```
+   $ head -3 twist_cgp_genes.txt
+   ABL1
+   ABL2
+   ACVR1
+   ```
 2. Map each symbol to an approved HGNC ID; current symbols win over previous symbols.
+   ```
+   $ head -3 twist_cgp_hgnc.tsv
+   ABL1	HGNC:76	ABL1	current
+   ABL2	HGNC:77	ABL2	current
+   ACVR1	HGNC:171	ACVR1	current
+   ```
 3. List the MANE v1.4 Select and Plus Clinical transcripts of those HGNC IDs.
+   ```
+   $ head -3 twist_cgp_mane_transcripts.tsv
+   HGNC:10003	NM_001364886.1	MANE_Select
+   HGNC:1001	NM_001706.5	MANE_Select
+   HGNC:10011	NM_005614.4	MANE_Select
+   ```
 4. Build the TERC and MALAT1 rows from their RS_2024_08 GFF exons (start − 1 − 5, end + 5).
-5. Keep the exons TSV rows for the step 3 transcripts, add the MANE tag, and append the TERC and MALAT1 rows.
+   ```
+   $ head -3 nr_exons_5bp.tsv
+   3	169764604	169765065	HGNC:11727	TERC	NR_001566.3	1	MANE_Select
+   11	65499039	65506521	HGNC:29665	MALAT1	NR_002819.5	1	MANE_Select
+   ```
+5. Keep the exons TSV rows for the step 3 transcripts, add the MANE tag, and append the TERC and MALAT1 rows
+   (unsorted 7-column BEDs; see step 6 for the layout).
 6. Sort the two 7-column BEDs by chromosome, start, end. The released files are cut from these sorted
    files in step 7, so they keep this row order.
+   ```
+   $ head -3 GCF_000001405.40_GRCh38.p14_genomic_2024_08.twist_cgp_mane.exons_5bp.bed
+   1	2556659	2556738	HGNC:11912	NM_003820.4	1	MANE_Select
+   1	2557720	2557839	HGNC:11912	NM_003820.4	2	MANE_Select
+   1	2558337	2558473	HGNC:11912	NM_003820.4	3	MANE_Select
+
+   $ head -3 GCF_000001405.40_GRCh38.p14_genomic_2024_08.twist_cgp_mane.symbols.exons_5bp.bed
+   1	2556659	2556738	TNFRSF14	NM_003820.4	1	MANE_Select
+   1	2557720	2557839	TNFRSF14	NM_003820.4	2	MANE_Select
+   1	2558337	2558473	TNFRSF14	NM_003820.4	3	MANE_Select
+   ```
 7. Cut the sorted 7-column BEDs down to the released files: columns 1, 2, 3, 5 for the 4-column panel BED,
    and 1–6 for the 6-column symbols BED.
 8. Check the SHA-256 of all four outputs against the released files.
