@@ -19,15 +19,38 @@ the step files `twist_cgp_genes.txt`, `twist_cgp_hgnc.tsv`, `twist_cgp_mane_tran
   26 are old symbols, mapped through HGNC `prev_symbol`; two genes are listed under both names
   (COP1/RFWD2, ELOC/TCEB1), giving 560 genes.
 - **Transcripts:** the MANE v1.4 Select (560) and MANE Plus Clinical (16) transcripts of those genes: 576,
-  of which 574 are coding (NM_) and 2 non-coding (NR_: TERC, MALAT1). Tags come from the MANE v1.4 GFF, not
-  the RS_2024_08 GFF, which tags TERC/MALAT1 as RefSeq Select and has the MANE tag for MUC16/RYBP only on
-  their patch copies.
+  of which 574 are coding (NM_) and 2 non-coding (NR_: TERC, MALAT1). Every transcript's MANE tag comes from
+  the MANE v1.4 GFF; the RS_2024_08 GFF's own tags are not used.
 - **Rows:** for the coding transcripts, the rows of the VEP 115 exons TSV, unchanged. Each row is one coding
   segment (the coding part of one exon) ±5 bp, so UTR-only exons are absent (8,482 rows). TERC and MALAT1
   have no coding sequence, so their single exon ±5 bp is taken from the RS_2024_08 GFF (2 rows). 8,484 rows
   in total.
-- **Format:** GRCh38, 0-based start, no `chr` prefix, sorted by chromosome (1–22, X, Y), start, end. No panel
-  gene is on Y.
+- **Format:** GRCh38, 0-based start, no `chr` prefix. Rows are on chromosomes 1–22 and X, sorted in numeric
+  chromosome order (1, 2 … 22, X), then start, then end. Rows can overlap where a gene's MANE Select and Plus
+  Clinical transcripts share an exon.
+- **No rows on Y:** CRLF2 lies in PAR1, the region shared by X and Y. RefSeq annotates it on both, but the
+  source exons TSV (and so these BEDs) lists PAR1 on X only.
+- **MUC16 and RYBP:** MANE v1.4 places these two transcripts (NM_001401501.2, NM_012234.7) on GRCh38 fix
+  patches, because the main chromosome sequence does not match them. The pipeline reference (GIABv3 no-alt,
+  `project-Fkb6Gkj433GVVvj73J7x8KbV:file-Gb7578Q4XGyQ8xfvyxJkBgx7` .fai) has no fix-patch contigs, so these BEDs
+  use RefSeq's alignment of the same transcripts to the main chromosomes. That alignment is incomplete (93 of
+  MUC16's 113 coding segments, 4 of RYBP's 5) and its exon numbers differ from MANE's.
+
+## File preview
+
+First three lines of each released file (tab-separated, no header):
+
+```
+$ head -3 GCF_000001405.40_GRCh38.p14_genomic_2024_08.twist_cgp_mane.exons_5bp_v1.0.0.bed
+1	2556659	2556738	NM_003820.4
+1	2557720	2557839	NM_003820.4
+1	2558337	2558473	NM_003820.4
+
+$ head -3 GCF_000001405.40_GRCh38.p14_genomic_2024_08.twist_cgp_mane.symbols.exons_5bp_v1.0.0.bed
+1	2556659	2556738	TNFRSF14	NM_003820.4	1
+1	2557720	2557839	TNFRSF14	NM_003820.4	2
+1	2558337	2558473	TNFRSF14	NM_003820.4	3
+```
 
 ## Steps
 
@@ -40,6 +63,9 @@ the step files `twist_cgp_genes.txt`, `twist_cgp_hgnc.tsv`, `twist_cgp_mane_tran
 6. Sort.
 7. Cut the released files: columns 1, 2, 3, 5 (panel BED) and 1–6 (symbols BED).
 8. Check the SHA-256 of all four outputs against the released files.
+
+SHA-256 is a fingerprint of a file's contents: any change to the file, however small, gives a different
+value, so matching values mean identical files.
 
 The script stops if any input checksum, the exons TSV column count, a count after steps 1–6, or an output
 checksum differs from the released build.
@@ -67,11 +93,3 @@ Requires `dx` (logged in), GNU awk/coreutils, and Python 3 with `openpyxl`.
 bash twist_cgp_mane_exons_panel_beds.sh <empty_work_dir>
 # PYTHON=/path/to/python3 bash twist_cgp_mane_exons_panel_beds.sh <empty_work_dir>   # to choose the interpreter
 ```
-
-## Known caveat: MUC16 and RYBP
-
-MANE v1.4 places MUC16 (NM_001401501.2) and RYBP (NM_012234.7) on GRCh38 fix patches, because the main
-chromosome sequence does not match those transcripts. The pipeline reference (GIABv3 no-alt,
-`project-Fkb6Gkj433GVVvj73J7x8KbV:file-Gb7578Q4XGyQ8xfvyxJkBgx7` .fai) has no fix-patch contigs, so these BEDs
-use RefSeq's alignment of the same transcripts to the main chromosomes. That alignment is incomplete and its
-exon numbers differ from MANE's; the script header gives the counts.
